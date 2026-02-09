@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ads Pro Earn - টাকা ইনকাম</title>
+    
+    <script src='//libtl.com/sdk.js' data-zone='10590407' data-sdk='show_10590407'></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        :root {
+            --primary: #6C63FF;
+            --secondary: #2A2D3E;
+            --accent: #00E676;
+            --bg: #1A1A2E;
+            --text: #ffffff;
+            --card-bg: #16213E;
+            --glass: rgba(255, 255, 255, 0.05);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Hind Siliguri', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            overflow-x: hidden;
+        }
+
+        #app-container {
+            width: 100%;
+            max-width: 450px;
+            background: var(--secondary);
+            min-height: 100vh;
+            position: relative;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            padding-bottom: 80px; /* For bottom nav */
+        }
+
+        /* --- Header & Profile --- */
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            border-bottom-left-radius: 25px;
+            border-bottom-right-radius: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+
+        .profile-section {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .profile-pic {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            border: 3px solid #fff;
+            background: #ddd;
+        }
+
+        .user-info h2 {
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        .balance-card {
+            background: rgba(255,255,255,0.2);
+            backdrop-filter: blur(10px);
+            padding: 15px;
+            border-radius: 15px;
+            margin-top: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .balance-amount {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #FFD700;
+        }
+
+        /* --- Auth Screens --- */
+        .auth-screen {
+            padding: 30px;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            background: var(--bg);
+            z-index: 1000;
+            position: absolute;
+            top: 0;
+            width: 100%;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: none;
+            background: var(--card-bg);
+            color: white;
+            outline: none;
+            border: 1px solid #444;
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(90deg, #00C9FF 0%, #92FE9D 100%);
+            border: none;
+            border-radius: 10px;
+            color: #000;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: transform 0.2s;
+        }
+
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+
+        /* --- Sections --- */
+        .section {
+            padding: 20px;
+            display: none; /* Hidden by default */
+        }
+        .section.active {
+            display: block;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .task-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .task-box {
+            background: linear-gradient(135deg, #232526 0%, #414345 100%);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .task-box::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            transform: rotate(45deg);
+        }
+
+        .task-icon {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            color: var(--accent);
+        }
+
+        /* --- Spin Wheel --- */
+        .wheel-container {
+            position: relative;
+            width: 250px;
+            height: 250px;
+            margin: 20px auto;
+        }
+        .wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 5px solid #fff;
+            background: conic-gradient(
+                #ff6b6b 0deg 60deg, 
+                #feca57 60deg 120deg, 
+                #1dd1a1 120deg 180deg, 
+                #54a0ff 180deg 240deg, 
+                #5f27cd 240deg 300deg, 
+                #c8d6e5 300deg 360deg
+            );
+            transition: transform 4s cubic-bezier(0.17, 0.67, 0.83, 0.67);
+        }
+        .spin-btn {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 60px;
+            height: 60px;
+            background: #fff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #333;
+            cursor: pointer;
+            border: 4px solid var(--secondary);
+            z-index: 10;
+        }
+        .spin-arrow {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 30px;
+            color: #fff;
+            z-index: 5;
+        }
+
+        /* --- Stats Row --- */
+        .stats-row {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+        }
+        .stat-item {
+            text-align: center;
+            background: rgba(255,255,255,0.1);
+            padding: 10px;
+            border-radius: 10px;
+            width: 30%;
+        }
+        .stat-item h4 { font-size: 0.8rem; color: #ccc; }
+        .stat-item p { font-size: 1.1rem; font-weight: bold; }
+
+        /* --- Bottom Nav --- */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            max-width: 450px;
+            background: #1e1e2f;
+            display: flex;
+            justify-content: space-around;
+            padding: 15px 0;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            z-index: 100;
+        }
+
+        .nav-item {
+            color: #888;
+            text-align: center;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .nav-item.active {
+            color: var(--accent);
+            transform: translateY(-5px);
+        }
+
+        .nav-item i {
+            font-size: 1.2rem;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        /* Utility */
+        .hidden { display: none !important; }
+        .btn-disable { opacity: 0.5; pointer-events: none; }
+    </style>
+</head>
+<body>
+
+    <div id="app-container">
+        
+        <div id="auth-section" class="auth-screen">
+            <h1 style="text-align: center; margin-bottom: 30px; color: var(--accent);">Ads Pro Earn</h1>
+            
+            <div id="login-form">
+                <div class="input-group">
+                    <input type="email" id="login-email" placeholder="ইমেইল দিন">
+                </div>
+                <div class="input-group">
+                    <input type="password" id="login-pass" placeholder="পাসওয়ার্ড দিন">
+                </div>
+                <button class="btn-primary" onclick="login()">লগিন করুন</button>
+                <p style="text-align: center; margin-top: 15px; cursor: pointer;" onclick="toggleAuth('register')">একাউন্ট নেই? <span style="color: var(--accent)">রেজিস্টার করুন</span></p>
+            </div>
+
+            <div id="register-form" class="hidden">
+                <div class="input-group">
+                    <input type="text" id="reg-name" placeholder="আপনার নাম">
+                </div>
+                <div class="input-group">
+                    <input type="email" id="reg-email" placeholder="ইমেইল দিন">
+                </div>
+                <div class="input-group">
+                    <input type="password" id="reg-pass" placeholder="পাসওয়ার্ড দিন (৬ সংখ্যা)">
+                </div>
+                <div class="input-group">
+                    <input type="text" id="reg-refer" placeholder="রেফার কোড (অপশনাল)">
+                </div>
+                <button class="btn-primary" onclick="register()">রেজিস্টার করুন</button>
+                <p style="text-align: center; margin-top: 15px; cursor: pointer;" onclick="toggleAuth('login')">একাউন্ট আছে? <span style="color: var(--accent)">লগিন করুন</span></p>
+            </div>
+        </div>
+
+        <div id="app-content" class="hidden">
+            
+            <div id="home-tab" class="section active">
+                <div class="header">
+                    <div class="profile-section">
+                        <img src="" id="user-img" class="profile-pic" alt="Profile">
+                        <div class="user-info" style="text-align: left;">
+                            <h2 id="user-name">Loading...</h2>
+                            <p style="font-size: 0.8rem; opacity: 0.8;">User ID: <span id="user-id-display">...</span></p>
+                        </div>
+                    </div>
+                    <div class="balance-card">
+                        <div>
+                            <p>বর্তমান ব্যালেন্স</p>
+                            <div class="balance-amount">৳ <span id="balance">0.00</span></div>
+                        </div>
+                        <button onclick="withdrawalPage()" style="background: #fff; color: #333; border: none; padding: 8px 15px; border-radius: 20px; font-weight: bold;">উত্তোলন</button>
+                    </div>
+                </div>
+
+                <div style="padding: 20px;">
+                    <div class="stats-row">
+                        <div class="stat-item">
+                            <h4>Total Ads</h4>
+                            <p id="stat-ads">0</p>
+                        </div>
+                        <div class="stat-item">
+                            <h4>Total Spins</h4>
+                            <p id="stat-spins">0</p>
+                        </div>
+                        <div class="stat-item">
+                            <h4>Referrals</h4>
+                            <p id="stat-refs">0</p>
+                        </div>
+                    </div>
+
+                    <div class="card" style="display: flex; gap: 10px; justify-content: center;">
+                        <a href="https://t.me/+-U4joZRiJMYzMDc1" target="_blank" class="btn-primary" style="text-align: center; text-decoration: none; font-size: 0.8rem; flex: 1;"><i class="fab fa-telegram"></i> চ্যানেল</a>
+                        <a href="https://t.me/AdsProearnSupport_bot" target="_blank" class="btn-primary" style="text-align: center; text-decoration: none; font-size: 0.8rem; flex: 1; background: #FF512F;"><i class="fas fa-headset"></i> সাপোর্ট</a>
+                    </div>
+
+                    <h3 style="margin-bottom: 10px;">ডেইলি টাস্ক আপডেট</h3>
+                    <div class="card">
+                        <p><i class="fas fa-eye" style="color: #4facfe;"></i> আজকের এড দেখা: <span id="today-ads">0</span>/20</p>
+                        <hr style="border-color: rgba(255,255,255,0.1); margin: 10px 0;">
+                        <p><i class="fas fa-sync-alt" style="color: #00f260;"></i> আজকের স্পিন: <span id="today-spins">0</span>/10</p>
+                         <hr style="border-color: rgba(255,255,255,0.1); margin: 10px 0;">
+                        <p><i class="fas fa-fire" style="color: #ff9a9e;"></i> এক্সট্রা এডস: <span id="today-extra">0</span>/15</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="task-tab" class="section">
+                <h2 style="margin-bottom: 20px;">ডেইলি এডস টাস্ক</h2>
+                
+                <div class="card">
+                    <h3><i class="fas fa-ad"></i> রেগুলার এডস (০.৫০ টাকা)</h3>
+                    <p style="font-size: 0.9rem; opacity: 0.7; margin-bottom: 10px;">প্রতি এড ১০ সেকেন্ড দেখুন। লিমিট: ২০টি</p>
+                    <button id="btn-watch-ad" class="btn-primary" onclick="watchAd('regular')">এড দেখুন</button>
+                    <p id="ad-timer" style="margin-top: 10px; color: orange; display: none;">অপেক্ষা করুন: <span id="time-left">10</span>s</p>
+                </div>
+
+                <div class="card" style="background: linear-gradient(to right, #240b36, #c31432);">
+                    <h3><i class="fas fa-star"></i> এক্সট্রা আর্ন (১.০০ টাকা)</h3>
+                    <p style="font-size: 0.9rem; opacity: 0.7; margin-bottom: 10px;">নিচে আরো ১৫টি এডস দেখুন।</p>
+                    <button id="btn-extra-ad" class="btn-primary" style="background: #fff; color: #c31432;" onclick="watchAd('extra')">এক্সট্রা এড দেখুন</button>
+                </div>
+            </div>
+
+            <div id="spin-tab" class="section">
+                <h2 style="text-align: center;">লাকি স্পিন</h2>
+                <p style="text-align: center; opacity: 0.8;">স্পিন করার পর একটি এড দেখুন।</p>
+                
+                <div class="wheel-container">
+                    <div class="spin-arrow">⬇</div>
+                    <div class="wheel" id="wheel"></div>
+                    <div class="spin-btn" onclick="spinWheel()">SPIN</div>
+                </div>
+
+                <div class="card" style="text-align: center;">
+                    <p>আজকের স্পিন বাকি: <span id="spin-count-display">10</span></p>
+                </div>
+            </div>
+
+            <div id="more-tab" class="section">
+                 <h2 style="margin-bottom: 20px;">প্রোফাইল ও সেটিংস</h2>
+                 
+                 <div class="card">
+                     <h3>রেফারেল ইনকাম</h3>
+                     <p>প্রতি রেফারে ২০ টাকা বোনাস!</p>
+                     <div style="background: #000; padding: 10px; border-radius: 5px; margin: 10px 0; font-family: monospace;">
+                         আপনার কোড: <span id="my-ref-code" style="color: var(--accent); font-weight: bold;">LOADING</span>
+                     </div>
+                     <button class="btn-primary" onclick="copyRef()">কপি করুন</button>
+                 </div>
+
+                 <div class="card">
+                     <h3>টাকা উত্তোলন</h3>
+                     <p>মিনিমাম পেমেন্ট ১১০০ টাকা</p>
+                     <div class="input-group" style="margin-top: 10px;">
+                         <select id="method" style="width: 100%; padding: 10px; border-radius: 5px;">
+                             <option value="bkash">বিকাশ</option>
+                             <option value="nagad">নগদ</option>
+                             <option value="rocket">রকেট</option>
+                         </select>
+                     </div>
+                     <div class="input-group">
+                         <input type="number" id="withdraw-number" placeholder="নাম্বার দিন">
+                     </div>
+                     <div class="input-group">
+                         <input type="number" id="withdraw-amount" placeholder="টাকার পরিমাণ">
+                     </div>
+                     <button class="btn-primary" onclick="submitWithdraw()">উত্তোলন রিকোয়েস্ট দিন</button>
+                 </div>
+
+                 <button class="btn-primary" style="background: red; color: white; margin-top: 20px;" onclick="logout()">লগআউট</button>
+            </div>
+
+        </div>
+
+        <div class="bottom-nav hidden" id="bottom-nav">
+            <div class="nav-item active" onclick="switchTab('home-tab', this)">
+                <i class="fas fa-home"></i> হোম
+            </div>
+            <div class="nav-item" onclick="switchTab('task-tab', this)">
+                <i class="fas fa-play-circle"></i> টাস্ক
+            </div>
+            <div class="nav-item" onclick="switchTab('spin-tab', this)">
+                <i class="fas fa-dharmachakra"></i> স্পিন
+            </div>
+            <div class="nav-item" onclick="switchTab('more-tab', this)">
+                <i class="fas fa-user-cog"></i> প্রোফাইল
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- CONFIGURATION ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyDkysJZdLATyZqBaSwjXl-TD4leRFnq6pU",
+            authDomain: "adsproearn.firebaseapp.com",
+            projectId: "adsproearn",
+            storageBucket: "adsproearn.firebasestorage.app",
+            messagingSenderId: "560781292543",
+            appId: "1:560781292543:web:a36746d5023adcbd87edca"
+        };
+
+        const MONETAG_DIRECT_LINK = "https://otieu.com/4/10590472";
+        
+        // Limits & Rewards
+        const REWARD_AD = 0.50;
+        const REWARD_EXTRA = 1.00;
+        const REWARD_REFER = 20.00;
+        const LIMIT_ADS = 20;
+        const LIMIT_EXTRA = 15;
+        const LIMIT_SPIN = 10;
+        const MIN_WITHDRAW = 1100;
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        // Global State
+        let currentUser = null;
+        let userData = {};
+
+        // --- AUTH LOGIC ---
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                currentUser = user;
+                document.getElementById('auth-section').classList.add('hidden');
+                document.getElementById('app-content').classList.remove('hidden');
+                document.getElementById('bottom-nav').classList.remove('hidden');
+                loadUserData();
+            } else {
+                currentUser = null;
+                document.getElementById('auth-section').classList.remove('hidden');
+                document.getElementById('app-content').classList.add('hidden');
+                document.getElementById('bottom-nav').classList.add('hidden');
+            }
+        });
+
+        function toggleAuth(type) {
+            if(type === 'register') {
+                document.getElementById('login-form').classList.add('hidden');
+                document.getElementById('register-form').classList.remove('hidden');
+            } else {
+                document.getElementById('register-form').classList.add('hidden');
+                document.getElementById('login-form').classList.remove('hidden');
+            }
+        }
+
+        function register() {
+            const name = document.getElementById('reg-name').value;
+            const email = document.getElementById('reg-email').value;
+            const pass = document.getElementById('reg-pass').value;
+            const referCode = document.getElementById('reg-refer').value;
+
+            if(!name || !email || !pass) return Swal.fire('Error', 'সব তথ্য পূরণ করুন', 'error');
+
+            auth.createUserWithEmailAndPassword(email, pass)
+                .then(cred => {
+                    const uid = cred.user.uid;
+                    const myRefCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+                    
+                    // Create User Doc
+                    const userDoc = {
+                        name: name,
+                        email: email,
+                        uid: uid,
+                        balance: 0,
+                        referralCode: myRefCode,
+                        referredBy: referCode || null,
+                        totalAds: 0,
+                        totalSpins: 0,
+                        totalRefs: 0,
+                        lastActiveDate: new Date().toDateString(),
+                        todayAds: 0,
+                        todayExtra: 0,
+                        todaySpins: 0,
+                        profilePic: `https://robohash.org/${uid}?set=set4` // Random Robot Avatar
+                    };
+
+                    db.collection('users').doc(uid).set(userDoc).then(() => {
+                        // Handle Referral Bonus
+                        if(referCode) {
+                            db.collection('users').where('referralCode', '==', referCode).get()
+                            .then(snapshot => {
+                                if(!snapshot.empty) {
+                                    const refUser = snapshot.docs[0];
+                                    refUser.ref.update({
+                                        balance: firebase.firestore.FieldValue.increment(REWARD_REFER),
+                                        totalRefs: firebase.firestore.FieldValue.increment(1)
+                                    });
+                                }
+                            });
+                        }
+                        Swal.fire('স্বাগতম!', 'একাউন্ট তৈরি সফল হয়েছে।', 'success');
+                    });
+                })
+                .catch(err => Swal.fire('Error', err.message, 'error'));
+        }
+
+        function login() {
+            const email = document.getElementById('login-email').value;
+            const pass = document.getElementById('login-pass').value;
+
+            auth.signInWithEmailAndPassword(email, pass)
+                .then(() => {
+                    Swal.fire('সফল!', 'লগিন করা হয়েছে', 'success');
+                })
+                .catch(err => Swal.fire('Error', err.message, 'error'));
+        }
+
+        function logout() {
+            auth.signOut();
+        }
+
+        // --- APP LOGIC ---
+        function loadUserData() {
+            db.collection('users').doc(currentUser.uid).onSnapshot(doc => {
+                if (doc.exists) {
+                    userData = doc.data();
+                    
+                    // Check Date Reset
+                    const today = new Date().toDateString();
+                    if(userData.lastActiveDate !== today) {
+                        db.collection('users').doc(currentUser.uid).update({
+                            lastActiveDate: today,
+                            todayAds: 0,
+                            todayExtra: 0,
+                            todaySpins: 0
+                        });
+                    }
+
+                    updateUI();
+                }
+            });
+        }
+
+        function updateUI() {
+            // Home
+            document.getElementById('user-name').innerText = userData.name;
+            document.getElementById('user-id-display').innerText = userData.uid.substring(0, 8);
+            document.getElementById('balance').innerText = userData.balance.toFixed(2);
+            document.getElementById('user-img').src = userData.profilePic;
+            
+            // Stats
+            document.getElementById('stat-ads').innerText = userData.totalAds;
+            document.getElementById('stat-spins').innerText = userData.totalSpins;
+            document.getElementById('stat-refs').innerText = userData.totalRefs;
+
+            // Daily Progress
+            document.getElementById('today-ads').innerText = userData.todayAds;
+            document.getElementById('today-spins').innerText = userData.todaySpins;
+            document.getElementById('today-extra').innerText = userData.todayExtra;
+
+            // Profile
+            document.getElementById('my-ref-code').innerText = userData.referralCode;
+            document.getElementById('spin-count-display').innerText = LIMIT_SPIN - userData.todaySpins;
+        }
+
+        // --- TAB SWITCHING ---
+        function switchTab(tabId, element) {
+            document.querySelectorAll('.section').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            element.classList.add('active');
+        }
+
+        // --- AD WATCH LOGIC ---
+        let isWatching = false;
+
+        function watchAd(type) {
+            if(isWatching) return;
+
+            // Check Limits
+            if(type === 'regular' && userData.todayAds >= LIMIT_ADS) return Swal.fire('দুঃখিত', 'আজকের লিমিট শেষ!', 'warning');
+            if(type === 'extra' && userData.todayExtra >= LIMIT_EXTRA) return Swal.fire('দুঃখিত', 'আজকের এক্সট্রা লিমিট শেষ!', 'warning');
+
+            // Start Process
+            isWatching = true;
+            const btn = type === 'regular' ? document.getElementById('btn-watch-ad') : document.getElementById('btn-extra-ad');
+            const originalText = btn.innerText;
+            btn.innerText = "লোডিং...";
+            btn.classList.add('btn-disable');
+
+            // Open Monetag Link
+            if (typeof show_10590407 === 'function') {
+                 // Try SDK function first if available
+                 try {
+                     show_10590407().then(() => {
+                         console.log('SDK Ad shown');
+                     });
+                 } catch(e) {
+                     window.open(MONETAG_DIRECT_LINK, '_blank');
+                 }
+            } else {
+                window.open(MONETAG_DIRECT_LINK, '_blank');
+            }
+
+            // Countdown
+            const timerDisplay = document.getElementById('ad-timer');
+            const timeSpan = document.getElementById('time-left');
+            timerDisplay.style.display = 'block';
+            let timeLeft = 10;
+
+            const interval = setInterval(() => {
+                timeLeft--;
+                timeSpan.innerText = timeLeft;
+                if(timeLeft <= 0) {
+                    clearInterval(interval);
+                    completeAd(type);
+                    timerDisplay.style.display = 'none';
+                    btn.innerText = originalText;
+                    btn.classList.remove('btn-disable');
+                    isWatching = false;
+                }
+            }, 1000);
+        }
+
+        function completeAd(type) {
+            const reward = type === 'regular' ? REWARD_AD : REWARD_EXTRA;
+            const updateData = {
+                balance: firebase.firestore.FieldValue.increment(reward),
+                totalAds: firebase.firestore.FieldValue.increment(1)
+            };
+
+            if(type === 'regular') updateData.todayAds = firebase.firestore.FieldValue.increment(1);
+            else updateData.todayExtra = firebase.firestore.FieldValue.increment(1);
+
+            db.collection('users').doc(currentUser.uid).update(updateData)
+                .then(() => Swal.fire('অভিনন্দন!', `আপনি ${reward} টাকা পেয়েছেন!`, 'success'));
+        }
+
+        // --- SPIN LOGIC ---
+        function spinWheel() {
+            if(userData.todaySpins >= LIMIT_SPIN) return Swal.fire('দুঃখিত', 'আজকের স্পিন শেষ!', 'warning');
+            if(isWatching) return;
+
+            const wheel = document.getElementById('wheel');
+            const deg = Math.floor(5000 + Math.random() * 5000); // Random spin
+            
+            wheel.style.transform = `rotate(${deg}deg)`;
+            isWatching = true; // Block other actions
+
+            setTimeout(() => {
+                // Spin finished, now show Ad
+                Swal.fire({
+                    title: 'স্পিন সম্পন্ন!',
+                    text: 'রিওয়ার্ড পেতে এখন একটি এড দেখুন ১০ সেকেন্ড।',
+                    icon: 'info',
+                    confirmButtonText: 'এড দেখুন'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        watchAdForSpin();
+                    } else {
+                         isWatching = false; // Reset if cancelled
+                         wheel.style.transform = `rotate(0deg)`;
+                    }
+                });
+            }, 4000);
+        }
+
+        function watchAdForSpin() {
+            window.open(MONETAG_DIRECT_LINK, '_blank');
+            
+            let timeLeft = 10;
+            Swal.fire({
+                title: 'অপেক্ষা করুন',
+                html: 'সময় বাকি: <b>10</b> সেকেন্ড',
+                timer: 10000,
+                timerProgressBar: true,
+                didOpen: () => {
+                    Swal.showLoading();
+                    const b = Swal.getHtmlContainer().querySelector('b');
+                    const timer = setInterval(() => {
+                        b.textContent = Swal.getTimerLeft() ? Math.ceil(Swal.getTimerLeft() / 1000) : 0;
+                    }, 100);
+                }
+            }).then((result) => {
+                 // Add Reward
+                 db.collection('users').doc(currentUser.uid).update({
+                     todaySpins: firebase.firestore.FieldValue.increment(1),
+                     totalSpins: firebase.firestore.FieldValue.increment(1),
+                     // Note: Spin doesn't give direct money in prompt, just "Spin & Earn". 
+                     // Assuming small random reward or just ad revenue. Let's give 0.20 Tk bonus
+                     balance: firebase.firestore.FieldValue.increment(0.20)
+                 }).then(() => {
+                     Swal.fire('অভিনন্দন!', 'স্পিন বোনাস ০.২০ টাকা যুক্ত হয়েছে।', 'success');
+                     document.getElementById('wheel').style.transform = `rotate(0deg)`;
+                     isWatching = false;
+                 });
+            });
+        }
+
+        function copyRef() {
+            navigator.clipboard.writeText(userData.referralCode);
+            Swal.fire('কপি হয়েছে!', 'রেফার কোড কপি করা হয়েছে।', 'success');
+        }
+
+        // --- WITHDRAW LOGIC ---
+        function withdrawalPage() {
+            switchTab('more-tab', document.querySelectorAll('.nav-item')[3]);
+        }
+
+        function submitWithdraw() {
+            const amount = parseFloat(document.getElementById('withdraw-amount').value);
+            const number = document.getElementById('withdraw-number').value;
+            const method = document.getElementById('method').value;
+
+            if(!amount || !number) return Swal.fire('Error', 'সব তথ্য দিন', 'error');
+            if(amount < MIN_WITHDRAW) return Swal.fire('Error', `মিনিমাম উইথড্র ${MIN_WITHDRAW} টাকা`, 'error');
+            if(amount > userData.balance) return Swal.fire('Error', 'পর্যাপ্ত ব্যালেন্স নেই', 'error');
+
+            // In real app, create a 'withdrawals' collection request
+            db.collection('withdrawals').add({
+                uid: currentUser.uid,
+                amount: amount,
+                number: number,
+                method: method,
+                status: 'pending',
+                date: new Date()
+            }).then(() => {
+                // Deduct balance
+                db.collection('users').doc(currentUser.uid).update({
+                    balance: firebase.firestore.FieldValue.increment(-amount)
+                });
+                Swal.fire('সফল!', 'উত্তোলন রিকোয়েস্ট পাঠানো হয়েছে।', 'success');
+                document.getElementById('withdraw-amount').value = '';
+                document.getElementById('withdraw-number').value = '';
+            });
+        }
+
+    </script>
+</body>
+</html>
